@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "Stock": {
+      "title": "Stock",
+      "description": "Information about a stock that hit the upper limit",
+      "type": "object",
+      "properties": {
+        "ticker": { "type": "string" },
+        "name": { "type": "string" },
+        "closePrice": { "type": "number" },
+        "changeRate": { "type": "string" },
+        "volume": { "type": "string" },
+        "reason": { "type": "string" },
+        "theme": { "type": "string" },
+        "aiScore": { "type": "number" },
+        "aiAnalysis": { "type": "string" },
+        "detectedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticker", "name", "closePrice", "detectedAt"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "Active or completed trading position",
+      "type": "object",
+      "properties": {
+        "stockTicker": { "type": "string" },
+        "stockName": { "type": "string" },
+        "entryBasis": { "type": "number" },
+        "initialAmount": { "type": "number" },
+        "buyMethod": { "type": "string", "enum": ["FIXED", "MARTINGALE"] },
+        "multiplier": { "type": "number" },
+        "dropRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "CLOSED"] },
+        "currentRound": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "avgPrice": { "type": "number" },
+        "realizedPnL": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "steps": { "type": "array" }
+      }
+    }
+  },
+  "firestore": {
+    "stocks": {
+      "schema": "Stock",
+      "description": "Collection of daily upper limit stocks detected by AI"
+    },
+    "trades": {
+      "schema": "Trade",
+      "description": "User's trading positions"
+    }
+  }
+}

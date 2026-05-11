@@ -1,0 +1,6 @@
+{
+  "name": "🔮 상한가 예측기 (Sanghanga Predictor)",
+  "description": "향후 1-3일 내 상한가 도달 가능성이 높은 종목을 인공지능과 실시간 수급 실을 기반으로 예측하는 전문 퀀트 분석 도구입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

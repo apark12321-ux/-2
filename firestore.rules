@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isTimestamp(val) {
+      return val is timestamp || val is string; // format verification depends on app logic, but generally timestamp
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStock(data) {
+      return data.name is string && data.name.size() <= 100 &&
+             data.price is number &&
+             data.detectedAt != null;
+    }
+
+    function isValidTrade(data) {
+      return data.userId == request.auth.uid &&
+             data.stockName is string &&
+             data.status in ['ACTIVE', 'CLOSED'] &&
+             data.createdAt != null;
+    }
+
+    // --- Rules ---
+    match /test/connection {
+      allow read: if true;
+    }
+
+    match /stocks/{stockId} {
+      allow read: if isSignedIn() && isValidId(stockId);
+      allow create: if isSignedIn() && isValidId(stockId) && isValidStock(incoming());
+    }
+
+    match /trades/{tradeId} {
+      allow read: if isSignedIn() && isValidId(tradeId) && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(tradeId) && 
+                      isValidTrade(incoming()) &&
+                      incoming().createdAt == request.time;
+      
+      allow update: if isSignedIn() && isValidId(tradeId) && 
+                      existing().userId == request.auth.uid &&
+                      incoming().userId == request.auth.uid &&
+                      incoming().createdAt == existing().createdAt &&
+                      (
+                        // Action: Update Progress
+                        (incoming().diff(existing()).affectedKeys().hasOnly(['currentRound', 'totalAmount', 'avgPrice', 'steps', 'updatedAt'])) ||
+                        // Action: Close Trade
+                        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'realizedPnL', 'closedAt', 'updatedAt']) && existing().status == 'ACTIVE')
+                      );
+
+      allow delete: if isSignedIn() && isValidId(tradeId) && resource.data.userId == request.auth.uid;
+    }
+    
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}
